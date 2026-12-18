@@ -6,9 +6,17 @@
   <a href="README.md">English</a> · <b>Azərbaycan</b> · <a href="README.tr.md">Türkçe</a> · <a href="README.ru.md">Русский</a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/sumdevaz/buta-downloader/releases/latest"><img src="https://img.shields.io/github/v/release/sumdevaz/buta-downloader?color=D94E28" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License" /></a>
+</p>
+
 # Buta Downloader
 
 Rust (`eframe`/`egui`) və `yt-dlp` əsasında hazırlanmış çoxplatformalı masaüstü video və musiqi yükləyicisi. YouTube, TikTok, Instagram, X (Twitter), SoundCloud, Facebook, Reddit, Twitch, Vimeo və 1000+ digər saytı dəstəkləyir.
+
+## Görünüş
+![Buta Downloader](assets/screenshots/main.png)
 
 ## İmkanlar
 - **Video və Musiqi:** MP4, MKV, WEBM (360p – 4K) və MP3, M4A, FLAC, WAV, OPUS (128–320 kbps və ya lossless).
@@ -16,13 +24,14 @@ Rust (`eframe`/`egui`) və `yt-dlp` əsasında hazırlanmış çoxplatformalı m
 - **Playlistlər:** Playlistləri önizləyin və yalnız istədiyiniz parçaları seçərək yükləyin.
 - **Avtomatik Qovluq Quruluşu:** Tək fayllar `download/`, playlistlər isə `download/playlist/<gün-ay-il>/` qovluğuna düşür.
 - **Media Emalı:** Zaman aralığı kəsmə (`00:30` – `02:15`), albom qapağı və ID3 metadata gömmə, SRT altyazılar və SponsorBlock.
-- **Çərəzlər və Yeniləmə:** `cookie.txt` və brauzer çərəzləri (Brave, Firefox, Chrome, Edge, Chromium, Opera, Vivaldi, Safari), həmçinin Ayarlar bölməsindən 1 kliklə `yt-dlp` yenilənməsi.
+- **Çərəzlər və Yeniləmə:** `cookie.txt` və brauzer çərəzləri (Brave, Firefox, Chrome, Edge, Chromium, Opera, Vivaldi, Safari), həmçinin avtomatik və 1 kliklə `yt-dlp` yenilənməsi.
 - **İnterfeys:** Azərbaycan (`AZ`), Türk (`TR`), İngilis (`EN`) və Rus (`RU`) dilləri, qaranlıq və işıqlı mövzu.
 
 ## Hazır Faylları Endir (Rust tələb olunmur)
-**Releases** səhifəsindən əməliyyat sisteminizə uyğun hazır faylı endirib birbaşa işə salın:
+[Releases](https://github.com/sumdevaz/buta-downloader/releases/latest) səhifəsindən əməliyyat sisteminizə uyğun hazır faylı endirib birbaşa işə salın:
 - **Windows:** `buta-downloader-windows-x64.exe`
-- **Linux:** `buta-downloader-linux-x64`
+- **Linux (AppImage):** `buta-downloader-linux-x64.AppImage` (`chmod +x` edib işə salın)
+- **Linux (Binar):** `buta-downloader-linux-x64`
 - **macOS:** `buta-downloader-macos-arm64` (Apple Silicon) və ya `buta-downloader-macos-x64` (Intel)
 
 > **Qeyd:** MP3/FLAC çevirmə, kəsmə və albom qapağı üçün sisteminizdə `ffmpeg` quraşdırılmış olmalıdır. `yt-dlp` ilk açılışda avtomatik olaraq `.engine/` qovluğuna yüklənir.

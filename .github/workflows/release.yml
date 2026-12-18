@@ -61,11 +61,39 @@ jobs:
           mkdir -p dist
           cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/${{ matrix.artifact }}"
 
+      - name: Package Linux AppImage
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p AppDir/usr/bin
+          cp "target/${{ matrix.target }}/release/buta-downloader" AppDir/usr/bin/buta-downloader
+          chmod +x AppDir/usr/bin/buta-downloader
+          cp assets/logo.png AppDir/buta-downloader.png
+          cp assets/logo.png AppDir/.DirIcon
+          cat << 'EOF' > AppDir/buta-downloader.desktop
+          [Desktop Entry]
+          Type=Application
+          Name=Buta Downloader
+          Comment=Cross-platform video and music downloader
+          Exec=buta-downloader
+          Icon=buta-downloader
+          Terminal=false
+          Categories=AudioVideo;Network;
+          EOF
+          cat << 'EOF' > AppDir/AppRun
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/usr/bin/buta-downloader" "$@"
+          EOF
+          chmod +x AppDir/AppRun
+          curl -fsSL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -o appimagetool.AppImage
+          chmod +x appimagetool.AppImage
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool.AppImage AppDir dist/buta-downloader-linux-x64.AppImage
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: dist/${{ matrix.artifact }}
+          path: dist/*
 
   publish:
     name: Publish GitHub Release

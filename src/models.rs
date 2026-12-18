@@ -251,6 +251,11 @@ pub struct LogEntry {
 }
 
 pub fn app_base_dir() -> PathBuf {
+    if let Ok(appimage) = std::env::var("APPIMAGE") {
+        if let Some(parent) = Path::new(&appimage).parent() {
+            return parent.to_path_buf();
+        }
+    }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(parent) = exe.parent() {
             if parent.ends_with("target/release") || parent.ends_with("target/debug") {
