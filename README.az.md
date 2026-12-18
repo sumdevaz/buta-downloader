@@ -70,5 +70,8 @@ chmod +x run_macos.command
 ./run_macos.command
 ```
 
+## Dəstək
+Telegram: [T.me/Sumdevaz](https://t.me/Sumdevaz)
+
 ## Lisenziya
 [MIT](LICENSE)

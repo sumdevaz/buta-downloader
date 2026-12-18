@@ -244,9 +244,51 @@ pub struct Toast {
 }
 
 #[derive(Debug, Clone)]
+pub enum LogKind {
+    Ready,
+    Queued {
+        title: String,
+        format: String,
+        quality: String,
+    },
+    YtdlpMissing,
+    YtdlpOutdated {
+        version: String,
+    },
+    YtdlpReady {
+        version: String,
+    },
+    YtdlpUpdated {
+        version: String,
+    },
+    UpdateError {
+        error: String,
+    },
+    Downloading {
+        title: String,
+    },
+    DownloadingItem {
+        pos: usize,
+        total: usize,
+        title: String,
+    },
+    SkippedItem {
+        pos: usize,
+        total: usize,
+        error: String,
+    },
+    Error {
+        error: String,
+    },
+    Completed {
+        title: String,
+    },
+}
+
+#[derive(Debug, Clone)]
 pub struct LogEntry {
     pub time: String,
-    pub message: String,
+    pub kind: LogKind,
     pub level: ToastKind,
 }
 

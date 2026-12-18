@@ -1,4 +1,81 @@
-use crate::models::Lang;
+use crate::models::{Lang, LogKind};
+
+pub fn format_log(lang: Lang, kind: &LogKind) -> String {
+    match kind {
+        LogKind::Ready => match lang {
+            Lang::Az => "Buta Downloader hazırdır.".into(),
+            Lang::Tr => "Buta Downloader hazır.".into(),
+            Lang::En => "Buta Downloader is ready.".into(),
+            Lang::Ru => "Buta Downloader готов.".into(),
+        },
+        LogKind::Queued { title, format, quality } => match lang {
+            Lang::Az => format!("Növbəyə əlavə edildi: {title} ({format} · {quality})"),
+            Lang::Tr => format!("Kuyruğa eklendi: {title} ({format} · {quality})"),
+            Lang::En => format!("Queued: {title} ({format} · {quality})"),
+            Lang::Ru => format!("Добавлено в очередь: {title} ({format} · {quality})"),
+        },
+        LogKind::YtdlpMissing => match lang {
+            Lang::Az => "yt-dlp tapılmadı, ən son versiya yüklənir...".into(),
+            Lang::Tr => "yt-dlp bulunamadı, en son sürüm indiriliyor...".into(),
+            Lang::En => "yt-dlp not found, downloading latest version...".into(),
+            Lang::Ru => "yt-dlp не найден, загрузка последней версии...".into(),
+        },
+        LogKind::YtdlpOutdated { version } => match lang {
+            Lang::Az => format!("Sistemdəki yt-dlp köhnədir ({version}), ən son versiya yüklənir..."),
+            Lang::Tr => format!("Sistemdeki yt-dlp eski ({version}), en son sürüm indiriliyor..."),
+            Lang::En => format!("System yt-dlp is outdated ({version}), downloading latest..."),
+            Lang::Ru => format!("Системный yt-dlp устарел ({version}), загрузка последней версии..."),
+        },
+        LogKind::YtdlpReady { version } => match lang {
+            Lang::Az => format!("yt-dlp hazırdır: v{version}"),
+            Lang::Tr => format!("yt-dlp hazır: v{version}"),
+            Lang::En => format!("yt-dlp ready: v{version}"),
+            Lang::Ru => format!("yt-dlp готов: v{version}"),
+        },
+        LogKind::YtdlpUpdated { version } => match lang {
+            Lang::Az => format!("yt-dlp yeniləndi: v{version}"),
+            Lang::Tr => format!("yt-dlp güncellendi: v{version}"),
+            Lang::En => format!("yt-dlp updated: v{version}"),
+            Lang::Ru => format!("yt-dlp обновлён: v{version}"),
+        },
+        LogKind::UpdateError { error } => match lang {
+            Lang::Az => format!("Yeniləmə xətası: {error}"),
+            Lang::Tr => format!("Güncelleme hatası: {error}"),
+            Lang::En => format!("Update failed: {error}"),
+            Lang::Ru => format!("Ошибка обновления: {error}"),
+        },
+        LogKind::Downloading { title } => match lang {
+            Lang::Az => format!("Yüklənir: {title}"),
+            Lang::Tr => format!("İndiriliyor: {title}"),
+            Lang::En => format!("Downloading: {title}"),
+            Lang::Ru => format!("Загрузка: {title}"),
+        },
+        LogKind::DownloadingItem { pos, total, title } => match lang {
+            Lang::Az => format!("[{pos}/{total}] Yüklənir: {title}"),
+            Lang::Tr => format!("[{pos}/{total}] İndiriliyor: {title}"),
+            Lang::En => format!("[{pos}/{total}] Downloading: {title}"),
+            Lang::Ru => format!("[{pos}/{total}] Загрузка: {title}"),
+        },
+        LogKind::SkippedItem { pos, total, error } => match lang {
+            Lang::Az => format!("Keçildi ({pos}/{total}): {error}"),
+            Lang::Tr => format!("Atlandı ({pos}/{total}): {error}"),
+            Lang::En => format!("Skipped ({pos}/{total}): {error}"),
+            Lang::Ru => format!("Пропущено ({pos}/{total}): {error}"),
+        },
+        LogKind::Error { error } => match lang {
+            Lang::Az => format!("Xəta: {error}"),
+            Lang::Tr => format!("Hata: {error}"),
+            Lang::En => format!("Error: {error}"),
+            Lang::Ru => format!("Ошибка: {error}"),
+        },
+        LogKind::Completed { title } => match lang {
+            Lang::Az => format!("Tamamlandı: {title}"),
+            Lang::Tr => format!("Tamamlandı: {title}"),
+            Lang::En => format!("Completed: {title}"),
+            Lang::Ru => format!("Завершено: {title}"),
+        },
+    }
+}
 
 pub fn tr(lang: Lang, key: &str) -> &'static str {
     match (lang, key) {

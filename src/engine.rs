@@ -1,7 +1,7 @@
 use crate::i18n::detect_platform;
 use crate::models::{
-    app_base_dir, DownloadJob, HistoryItem, JobStatus, MediaPreview, MediaType, PlaylistEntry,
-    SearchSource, Settings, ToastKind,
+    app_base_dir, DownloadJob, HistoryItem, JobStatus, LogKind, MediaPreview, MediaType,
+    PlaylistEntry, SearchSource, Settings, ToastKind,
 };
 use anyhow::{anyhow, Context, Result};
 use egui::ColorImage;
@@ -51,7 +51,7 @@ pub enum EngineEvent {
         cancelled: bool,
     },
     Log {
-        message: String,
+        kind: LogKind,
         level: ToastKind,
     },
 }
@@ -126,19 +126,19 @@ pub async fn ensure_and_probe_engine(tx: UnboundedSender<EngineEvent>) {
         .unwrap_or(0);
 
     if ver.is_empty() || year < 2026 {
-        let msg = if ver.is_empty() {
-            "yt-dlp tapılmadı, ən son versiya yüklənir...".to_string()
+        let kind = if ver.is_empty() {
+            LogKind::YtdlpMissing
         } else {
-            format!("Sistemdəki yt-dlp köhnədir ({ver}), ən son versiya yüklənir...")
+            LogKind::YtdlpOutdated { version: ver.clone() }
         };
         let _ = tx.send(EngineEvent::Log {
-            message: msg,
+            kind,
             level: ToastKind::Info,
         });
         if let Ok(updated) = download_latest_ytdlp().await {
             ver = updated;
             let _ = tx.send(EngineEvent::Log {
-                message: format!("yt-dlp hazırdır: v{ver}"),
+                kind: LogKind::YtdlpReady { version: ver.clone() },
                 level: ToastKind::Success,
             });
         }
@@ -684,10 +684,16 @@ pub async fn execute_download_job(job: DownloadJob, tx: UnboundedSender<EngineEv
 
         let pos = idx0 + 1;
         let _ = tx.send(EngineEvent::Log {
-            message: if total > 1 {
-                format!("[{pos}/{total}] Yüklənir: {item_title}")
+            kind: if total > 1 {
+                LogKind::DownloadingItem {
+                    pos,
+                    total,
+                    title: item_title.clone(),
+                }
             } else {
-                format!("Yüklənir: {item_title}")
+                LogKind::Downloading {
+                    title: item_title.clone(),
+                }
             },
             level: ToastKind::Info,
         });
@@ -739,7 +745,11 @@ pub async fn execute_download_job(job: DownloadJob, tx: UnboundedSender<EngineEv
                 last_error = e.to_string();
                 if total > 1 {
                     let _ = tx.send(EngineEvent::Log {
-                        message: format!("Keçildi ({pos}/{total}): {last_error}"),
+                        kind: LogKind::SkippedItem {
+                            pos,
+                            total,
+                            error: last_error.clone(),
+                        },
                         level: ToastKind::Warn,
                     });
                 }
@@ -754,7 +764,7 @@ pub async fn execute_download_job(job: DownloadJob, tx: UnboundedSender<EngineEv
             last_error
         };
         let _ = tx.send(EngineEvent::Log {
-            message: format!("Xəta: {msg}"),
+            kind: LogKind::Error { error: msg.clone() },
             level: ToastKind::Error,
         });
         let _ = tx.send(EngineEvent::JobFinished {
@@ -797,7 +807,9 @@ pub async fn execute_download_job(job: DownloadJob, tx: UnboundedSender<EngineEv
     };
 
     let _ = tx.send(EngineEvent::Log {
-        message: format!("Tamamlandı: {resolved_title}"),
+        kind: LogKind::Completed {
+            title: resolved_title.clone(),
+        },
         level: ToastKind::Success,
     });
 

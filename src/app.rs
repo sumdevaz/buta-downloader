@@ -2,10 +2,11 @@ use crate::engine::{
     download_latest_ytdlp, ensure_and_probe_engine, execute_download_job, fetch_thumbnail_image,
     inspect_url_async, open_or_reveal_path, search_media_async, EngineEvent,
 };
-use crate::i18n::{detect_platform, platform_display_name, tr};
+use crate::i18n::{detect_platform, format_log, platform_display_name, tr};
 use crate::models::{
     app_base_dir, DeckTab, DownloadJob, HistoryItem, InputMode, JobStatus, Lang, LogEntry,
-    MediaPreview, MediaType, PlaylistEntry, SearchSource, Settings, ThemeMode, Toast, ToastKind,
+    LogKind, MediaPreview, MediaType, PlaylistEntry, SearchSource, Settings, ThemeMode, Toast,
+    ToastKind,
 };
 use crate::widgets::{
     animated_check_tile, draw_icon, draw_mini_equalizer, draw_skeleton_card, icon_button,
@@ -146,7 +147,7 @@ impl ButaDownloaderApp {
             history,
             logs: vec![LogEntry {
                 time: now_str,
-                message: "Buta Downloader hazırdır.".into(),
+                kind: LogKind::Ready,
                 level: ToastKind::Success,
             }],
             console_open: true,
@@ -169,11 +170,11 @@ impl ButaDownloaderApp {
         });
     }
 
-    fn push_log(&mut self, msg: impl Into<String>, level: ToastKind) {
+    fn push_log(&mut self, kind: LogKind, level: ToastKind) {
         let ts = chrono::Local::now().format("%H:%M:%S").to_string();
         self.logs.push(LogEntry {
             time: ts,
-            message: msg.into(),
+            kind,
             level,
         });
         if self.logs.len() > 180 {
@@ -352,7 +353,11 @@ impl ButaDownloaderApp {
         self.jobs.insert(0, job);
         self.deck_tab = DeckTab::Queue;
         self.push_log(
-            format!("Növbəyə əlavə edildi: {} ({} · {})", title, fmt.to_uppercase(), qual_label),
+            LogKind::Queued {
+                title,
+                format: fmt.to_uppercase(),
+                quality: qual_label,
+            },
             ToastKind::Info,
         );
         self.push_toast(tr(self.settings.language, "queued_toast"), ToastKind::Info);
@@ -450,12 +455,14 @@ impl ButaDownloaderApp {
                     match res {
                         Ok(ver) => {
                             self.ytdlp_version = ver.clone();
-                            let msg = format!("yt-dlp yeniləndi: v{ver}");
-                            self.push_log(&msg, ToastKind::Success);
-                            self.push_toast(msg, ToastKind::Success);
+                            let kind = LogKind::YtdlpUpdated { version: ver };
+                            let toast_msg = format_log(self.settings.language, &kind);
+                            self.push_log(kind, ToastKind::Success);
+                            self.push_toast(toast_msg, ToastKind::Success);
                         }
                         Err(e) => {
-                            self.push_log(format!("Yeniləmə xətası: {e}"), ToastKind::Error);
+                            let kind = LogKind::UpdateError { error: e.clone() };
+                            self.push_log(kind, ToastKind::Error);
                             self.push_toast(e, ToastKind::Error);
                         }
                     }
@@ -594,8 +601,8 @@ impl ButaDownloaderApp {
                     }
                     self.pump_queue();
                 }
-                EngineEvent::Log { message, level } => {
-                    self.push_log(message, level);
+                EngineEvent::Log { kind, level } => {
+                    self.push_log(kind, level);
                 }
             }
         }
@@ -1822,7 +1829,7 @@ impl ButaDownloaderApp {
                                             ToastKind::Info => pal.text_secondary,
                                         };
                                         ui.label(
-                                            RichText::new(format!("[{}] {}", entry.time, entry.message))
+                                            RichText::new(format!("[{}] {}", entry.time, format_log(lang, &entry.kind)))
                                                 .font(FontId::new(11.4, FontFamily::Monospace))
                                                 .color(col),
                                         );
