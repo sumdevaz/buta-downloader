@@ -485,7 +485,12 @@ pub async fn inspect_url_async(url: String, cfg: Settings) -> Result<MediaPrevie
         duration: target.get("duration").and_then(Value::as_f64),
         view_count: target.get("view_count").and_then(Value::as_u64),
         thumbnail: thumb,
-        url: normalize_entry_url(target, &web_url),
+        url: target
+            .get("webpage_url")
+            .and_then(Value::as_str)
+            .filter(|s| s.starts_with("http://") || s.starts_with("https://"))
+            .unwrap_or(&web_url)
+            .to_string(),
         available_heights: heights,
         entries: vec![],
     })
@@ -848,7 +853,7 @@ async fn download_single_stream(
 
     match job.media_type {
         MediaType::Audio => {
-            args.extend(["-f".into(), "bestaudio/best".into()]);
+            args.extend(["-f".into(), "bestaudio[acodec!=none]/best[acodec!=none]/bestaudio/best".into()]);
             if ff {
                 args.extend(["-x".into(), "--audio-format".into(), fmt.into()]);
                 if fmt != "flac" && fmt != "wav" {
@@ -865,24 +870,30 @@ async fn download_single_stream(
         }
         MediaType::Video => {
             let selector = if qual == "best" || qual.parse::<u32>().is_err() {
-                if fmt == "mp4" {
-                    "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best".to_string()
-                } else {
-                    "bestvideo+bestaudio/best".to_string()
-                }
+                "bestvideo[vcodec!=none]+bestaudio[acodec!=none]/best[vcodec!=none][acodec!=none]/bestvideo+bestaudio/best".to_string()
             } else {
                 let h = qual;
-                if fmt == "mp4" {
-                    format!(
-                        "bestvideo[height<={h}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<={h}]+bestaudio/best[height<={h}][ext=mp4]/best[height<={h}]/best"
-                    )
-                } else {
-                    format!("bestvideo[height<={h}]+bestaudio/best[height<={h}]/best")
-                }
+                format!(
+                    "bestvideo[height<={h}][vcodec!=none]+bestaudio[acodec!=none]/best[height<={h}][vcodec!=none][acodec!=none]/best[vcodec!=none][acodec!=none]/bestvideo+bestaudio/best"
+                )
             };
             args.extend(["-f".into(), selector]);
+            if fmt == "mp4" {
+                let sort_expr = if qual == "best" || qual.parse::<u32>().is_err() {
+                    "vcodec:h264,acodec:aac,ext:mp4:m4a".to_string()
+                } else {
+                    format!("res:{qual},vcodec:h264,acodec:aac,ext:mp4:m4a")
+                };
+                args.extend(["-S".into(), sort_expr]);
+            }
             if ff {
                 args.extend(["--merge-output-format".into(), fmt.into()]);
+                if fmt == "mp4" {
+                    args.extend([
+                        "--postprocessor-args".into(),
+                        "Merger+ffmpeg_o:-c:v copy -c:a aac -b:a 192k".into(),
+                    ]);
+                }
             }
         }
     }
