@@ -1,0 +1,8 @@
+/target/
+/.engine/
+/download/
+cookie.txt
+.settings_indirici.json
+.history_indirici.json
+buta-downloader
+buta-downloader.exe

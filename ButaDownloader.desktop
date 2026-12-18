@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Buta Downloader
+Comment=Cross-platform video and music downloader
+Exec=buta-downloader
+Icon=multimedia-video-player
+Terminal=false
+Categories=AudioVideo;Network;
+StartupNotify=true
