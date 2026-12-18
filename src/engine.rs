@@ -118,15 +118,35 @@ pub fn resolve_ytdlp_launcher() -> Option<(String, Vec<String>)> {
 
 pub async fn ensure_and_probe_engine(tx: UnboundedSender<EngineEvent>) {
     let ff = has_ffmpeg();
-    if resolve_ytdlp_launcher().is_none() {
+    let mut ver = query_ytdlp_version().await.unwrap_or_default();
+    let year = ver
+        .split('.')
+        .next()
+        .and_then(|y| y.parse::<u32>().ok())
+        .unwrap_or(0);
+
+    if ver.is_empty() || year < 2026 {
+        let msg = if ver.is_empty() {
+            "yt-dlp tapılmadı, ən son versiya yüklənir...".to_string()
+        } else {
+            format!("Sistemdəki yt-dlp köhnədir ({ver}), ən son versiya yüklənir...")
+        };
         let _ = tx.send(EngineEvent::Log {
-            message: "yt-dlp tapılmadı, avtomatik olaraq rəsmi mühərrik yüklənir...".into(),
+            message: msg,
             level: ToastKind::Info,
         });
-        let _ = download_latest_ytdlp().await;
+        if let Ok(updated) = download_latest_ytdlp().await {
+            ver = updated;
+            let _ = tx.send(EngineEvent::Log {
+                message: format!("yt-dlp hazırdır: v{ver}"),
+                level: ToastKind::Success,
+            });
+        }
     }
 
-    let ver = query_ytdlp_version().await.unwrap_or_else(|_| "unknown".into());
+    if ver.is_empty() {
+        ver = "unknown".into();
+    }
     let _ = tx.send(EngineEvent::EngineReady {
         ytdlp_version: ver,
         has_ffmpeg: ff,
